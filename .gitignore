@@ -54,3 +54,6 @@ dev.cmd
 
 # visit reports and extracted data (local only, never shipped)
 /analytics/
+
+# Local working copies and test folders, never committed (folder rule 2026-11-19)
+sandbox/
