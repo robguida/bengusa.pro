@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extractApps, extractLanguages } from './apps-languages.mjs';
 
 const top = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const repDir = path.join(top, 'analytics', 'reports');
@@ -92,6 +93,9 @@ function parse(file) {
     for (const it of items(p)) { const k = f(String(it.data)); m[k] = (m[k] || 0) + num(it.visitors); }
     return Object.entries(m).map(([name, visits]) => ({ name, visits })).sort((x, y) => y.visits - x.visits).slice(0, 8);
   };
+  const newFailures = []; // one bad row or panel never stops the rest; reported in the output
+  const apps = extractApps(d, newFailures);
+  const languages = extractLanguages(d, newFailures);
   const status = items('status_codes').find((it) => String(it.data).startsWith('4'));
   return {
     source: path.basename(file),
@@ -108,6 +112,7 @@ function parse(file) {
     rejectedPosts: { total: rejected405, postRequests: postReq },
     notCollected: ['referrers', 'per-day page views', 'which addresses 404'],
     skippedItems: skipped,
+    apps, languages, appsFailures: newFailures,
   };
 }
 
@@ -153,4 +158,5 @@ app.innerHTML=h})();</script></body></html>`;
 const json = data ? JSON.stringify(data).replace(/</g, '\\u003c') : 'null';
 fs.mkdirSync(path.dirname(outHtml), { recursive: true });
 fs.writeFileSync(outHtml, TEMPLATE.replace('/*DATA*/null', () => json));
+if (data && data.appsFailures.length) console.log('apps/languages: '+data.appsFailures.length+' row(s) skipped ('+[...new Set(data.appsFailures.map((x) => x.reason))].join(', ')+')');
 console.log(data ? `dashboard written with data from ${data.source}` : 'dashboard written: empty state (no report)', '->', outHtml);

@@ -54,3 +54,6 @@ dev.cmd
 
 # visit reports and extracted data (local only, never shipped)
 /analytics/
+
+# working copies and test folders (local only)
+sandbox/
