@@ -109,8 +109,9 @@ export const DRAFT_TERMS = [
 // run or style inline (the CSP has no 'unsafe-inline').
 // ---------------------------------------------------------------------------
 export const OUTSIDE_HOSTS = [{
+    // Plausible is allowed only as its event endpoint and the data-policy address the Privacy page names (BUWEB-132).
     label: 'an analytics, CDN or font host',
-    re: /\b(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net|facebook\.net|fbcdn\.net|cdnjs\.cloudflare\.com|unpkg\.com|jsdelivr\.net|gstatic\.com|googleapis\.com|hotjar\.com|segment\.(?:io|com)|plausible\.io)\b/gi,
+    re: /\b(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net|facebook\.net|fbcdn\.net|cdnjs\.cloudflare\.com|unpkg\.com|jsdelivr\.net|gstatic\.com|googleapis\.com|hotjar\.com|segment\.(?:io|com)|plausible\.io(?!\/(?:api\/event|data-policy)\b))\b/gi,
 }];
 
 export const INLINE_TERMS = [

@@ -8,7 +8,8 @@
 // sha256 hash of every inline script on that page and nothing else inline.
 // The hashes are worked out on every build, never typed by hand.
 //
-// The policy: nothing from another host, ever (Cora 2.9). Scripts, styles,
+// The policy: nothing loaded from another host, ever (Cora 2.9); the one
+// connection out is the page-analytics POST (connect-src, BUWEB-132). Scripts, styles,
 // images, fonts and page data come from the site itself; no inline style, no
 // plugin, no <base>, no form.
 //
@@ -38,7 +39,7 @@ export const CSP_DIRECTIVES = [
     ['style-src', ["'self'"]],
     ['img-src', ["'self'"]],
     ['font-src', ["'self'"]],
-    ['connect-src', ["'self'"]],
+    ['connect-src', ["'self'", 'https://plausible.io/api/event']], // Plausible's event endpoint only (BUWEB-132)
     ['object-src', ["'none'"]],
     ['base-uri', ["'none'"]],
     ['form-action', ["'none'"]],

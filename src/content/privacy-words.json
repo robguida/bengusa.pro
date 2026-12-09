@@ -14,7 +14,15 @@
       "id": "privacy-not",
       "heading": "What the site doesn't do",
       "paragraphs": [
-        "The site has no sign-up or contact forms, no cookies, no ads, and no analytics or tracking scripts. It doesn't follow you to other sites. Every file, fonts included, comes from our server in the US, through Amazon Web Services."
+        "The site has no sign-up or contact forms, no cookies and no ads. Nothing on it follows you to other sites, and we don't sell what we collect. Every file, fonts and scripts included, comes from our server in the US, through Amazon Web Services."
+      ]
+    },
+    {
+      "id": "privacy-pages",
+      "heading": "Which pages people use",
+      "paragraphs": [
+        "To see which pages people use, the site runs a small script for Plausible Analytics, a company based in the EU. When you open a page, your browser sends Plausible the page address (without anything after a \"?\"), the site that sent you here, how far you scroll and how long the page stays open. From that connection, Plausible works out your country, region and city, and your browser and device type.",
+        "Plausible keeps this in the EU. It sets no cookies, doesn't store IP addresses and keeps nothing that tracks you from one day to the next: to tell visits apart within a day, it uses a code it deletes every 24 hours. Plausible's data policy is at plausible.io/data-policy."
       ]
     },
     {

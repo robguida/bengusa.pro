@@ -1,6 +1,7 @@
 import localFont from "next/font/local";
 import SiteHeader from "./components/header/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
+import PageAnalytics from "./components/PageAnalytics";
 import {getShownApps, toMenuItems} from "@/lib/apps";
 import {footerLinks, headerLinks} from "@/lib/site";
 import siteWords from "../content/site-words.json";
@@ -67,6 +68,7 @@ export default function RootLayout({children}) {
                 <SiteHeader apps={menuItems} links={headerLinks()} />
                 <main id="content" tabIndex={-1} className="site-main">{children}</main>
                 <SiteFooter links={footerLinks(menuItems)} />
+                <PageAnalytics />
             </body>
         </html>
     );

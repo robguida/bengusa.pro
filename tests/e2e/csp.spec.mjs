@@ -79,6 +79,10 @@ test.describe('Content-Security-Policy', () => {
             expect.soft(script, `${p}: the script policy`).not.toBe('');
             expect.soft(script, `${p}: script policy allows unsafe-inline`).not.toContain("'unsafe-inline'");
             expect.soft(script, `${p}: script policy allows unsafe-eval`).not.toContain("'unsafe-eval'");
+            // The one connection out: Plausible's event endpoint (BUWEB-132). Scripts still come from the site only.
+            const connect = (policy[0] ?? '').split(';').map((d) => d.trim()).find((d) => d.startsWith('connect-src')) ?? '';
+            expect.soft(connect, `${p}: connect-src`).toBe("connect-src 'self' https://plausible.io/api/event");
+            expect.soft(script, `${p}: script policy names no outside host`).not.toMatch(/https?:/);
         }
         // Control: an inline script added after load must be blocked AND recorded. If the page had no
         // policy, or the recorder were blind, nothing would be recorded and this fails.
