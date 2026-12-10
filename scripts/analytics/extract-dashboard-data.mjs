@@ -2,30 +2,25 @@
 // analytics/data/visits.json and regenerate the private dashboard HTML (data inline, no external scripts).
 // Usage: node scripts/analytics/extract-dashboard-data.mjs [report.html|--empty] [dashboard-out.html]
 // No report given = newest analytics/reports/bengusa-*.html; none at all = the "No data yet" state.
+// Default dashboard path: analytics/data/bengusa-visits.html (BUWEB-79; it was a scratch folder that is gone).
 // Totals only: no IPs, no user-agent strings, no probe paths ever leave this script.
+// BUWEB-79: `parse` and its two halves are exported for build-page-rows.mjs. Importing this file runs nothing.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractApps, extractLanguages } from './apps-languages.mjs';
 
-const top = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const here = fileURLToPath(import.meta.url);
+const top = path.resolve(path.dirname(here), '..', '..');
 const repDir = path.join(top, 'analytics', 'reports');
-const DEFAULT_OUT = 'C:/Users/robgu/Downloads/scratch/bengusa-visits-2026-11-13/dashboard/bengusa-visits.html';
-const [a1, a2] = process.argv.slice(2);
-const outHtml = a2 || DEFAULT_OUT;
-
-let report = null;
-if (a1 !== '--empty') {
-  report = a1 || (fs.existsSync(repDir) ? fs.readdirSync(repDir).filter((f) => /^bengusa-.*\.html$/.test(f)).sort().pop() : null);
-  if (report && !path.isAbsolute(report) && !fs.existsSync(report)) report = path.join(repDir, report);
-  if (report) report = path.resolve(report);
-}
+const DEFAULT_OUT = path.join(top, 'analytics', 'data', 'bengusa-visits.html');
 
 // A page view = a GET of one of the site's two real pages. The server may log a page as / or as its index.html.
 const REAL = { '/': 'Home', '/index.html': 'Home', '/privacy/': 'Privacy', '/privacy': 'Privacy', '/privacy/index.html': 'Privacy' };
 const stripVersion = (s) => String(s).replace(/[0-9.]+$/, '').trim() || String(s);
 
-function parse(file) {
+// The report's embedded data object (its `var json_data=` block), parsed.
+export function readReportJson(file) {
   const html = fs.readFileSync(file, 'utf8');
   const start = html.indexOf('var json_data=');
   if (start < 0) throw new Error('json_data not found in report');
@@ -38,7 +33,11 @@ function parse(file) {
     else if (c === '{') depth++;
     else if (c === '}') { depth--; if (depth === 0) { end = j + 1; break; } }
   }
-  const d = JSON.parse(html.slice(i, end));
+  return JSON.parse(html.slice(i, end));
+}
+
+// Everything the dashboard needs, from one report's data object. `file` only names the source.
+export function parseData(d, file) {
   const num = (v) => (v && typeof v === 'object' ? v.count : v) || 0;
   const items = (p) => (d[p] && d[p].data) || [];
   const g = d.general || {};
@@ -116,12 +115,8 @@ function parse(file) {
   };
 }
 
-let data = null;
-if (report && fs.existsSync(report)) data = parse(report);
-if (data) {
-  data.generated = new Date().toISOString().slice(0, 10);
-  fs.mkdirSync(path.join(top, 'analytics', 'data'), { recursive: true });
-  fs.writeFileSync(path.join(top, 'analytics', 'data', 'visits.json'), JSON.stringify(data, null, 1));
+export function parse(file) {
+  return parseData(readReportJson(file), file);
 }
 
 const TEMPLATE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -155,8 +150,33 @@ h+='<div class="card"><h2>Referring sites</h2><div class="lbl">Not collected.</d
 var n=DATA.notFound;h+='<div class="card"><h2>404s</h2>'+(n?'<div class="big">'+n.total+'</div><div class="lbl">logged under the site error page; the report cannot show which addresses were asked for, so real visitors and bots cannot be told apart</div>':'<div class="lbl">Not in this report.</div>')+'</div></div>';
 app.innerHTML=h})();</script></body></html>`;
 
-const json = data ? JSON.stringify(data).replace(/</g, '\\u003c') : 'null';
-fs.mkdirSync(path.dirname(outHtml), { recursive: true });
-fs.writeFileSync(outHtml, TEMPLATE.replace('/*DATA*/null', () => json));
-if (data && data.appsFailures.length) console.log('apps/languages: '+data.appsFailures.length+' row(s) skipped ('+[...new Set(data.appsFailures.map((x) => x.reason))].join(', ')+')');
-console.log(data ? `dashboard written with data from ${data.source}` : 'dashboard written: empty state (no report)', '->', outHtml);
+function main() {
+  const [a1, a2] = process.argv.slice(2);
+  const outHtml = a2 || DEFAULT_OUT;
+
+  let report = null;
+  if (a1 !== '--empty') {
+    report = a1 || (fs.existsSync(repDir) ? fs.readdirSync(repDir).filter((f) => /^bengusa-.*\.html$/.test(f)).sort().pop() : null);
+    if (report && !path.isAbsolute(report) && !fs.existsSync(report)) report = path.join(repDir, report);
+    if (report) report = path.resolve(report);
+  }
+
+  let data = null;
+  if (report && fs.existsSync(report)) data = parse(report);
+  if (data) {
+    data.generated = new Date().toISOString().slice(0, 10);
+    fs.mkdirSync(path.join(top, 'analytics', 'data'), { recursive: true });
+    fs.writeFileSync(path.join(top, 'analytics', 'data', 'visits.json'), JSON.stringify(data, null, 1));
+  }
+
+  const json = data ? JSON.stringify(data).replace(/</g, '\\u003c') : 'null';
+  fs.mkdirSync(path.dirname(outHtml), { recursive: true });
+  fs.writeFileSync(outHtml, TEMPLATE.replace('/*DATA*/null', () => json));
+  if (data && data.appsFailures.length) console.log('apps/languages: '+data.appsFailures.length+' row(s) skipped ('+[...new Set(data.appsFailures.map((x) => x.reason))].join(', ')+')');
+  console.log(data ? `dashboard written with data from ${data.source}` : 'dashboard written: empty state (no report)', '->', outHtml);
+}
+
+// Run only when started as a script, never on import.
+const started = process.argv[1] ? path.resolve(process.argv[1]) : '';
+const isMain = process.platform === 'win32' ? started.toLowerCase() === here.toLowerCase() : started === here;
+if (isMain) main();
