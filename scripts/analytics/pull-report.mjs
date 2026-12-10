@@ -75,7 +75,7 @@ export function runPull(options = {}, io = realIo, log = console.log, err = cons
   if (stop) { err(stop); return 1; }
   fs.mkdirSync(o.reportsDir, { recursive: true });
   const dest = path.join(o.reportsDir, `bengusa-${(o.today || new Date().toISOString().slice(0, 10))}.html`);
-  const status = io.scp(['-i', o.key, '-o', 'StrictHostKeyChecking=yes', '-o', `UserKnownHostsFile=${o.knownHosts}`, o.remote, dest]);
+  const status = io.scp(['-i', o.key, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', `UserKnownHostsFile=${o.knownHosts}`, o.remote, dest]);
   if (status !== 0) { err('pull failed (scp exit ' + status + ')'); return 1; }
   log('saved ' + dest);
   return 0;
