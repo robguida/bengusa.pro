@@ -33,7 +33,7 @@ The first code was built by an outside developer (Fojle Rabbi). It is being repl
 
 *Layout below is the BUWEB-120 layout (the site in `src/`, `tests/` and `scripts/` beside it). Versions come from `src/package.json` and `tests/package.json`.*
 
-- **Next.js 16.4.2** (App Router), **React 19.2.8**. JavaScript, not TypeScript (`src/jsconfig.json`).
+- **Next.js 16.4.5** (App Router), **React 19.2.8**. JavaScript, not TypeScript (`src/jsconfig.json`).
 - **Static export.** `output: 'export'` in `src/next.config.mjs`. The build writes plain files to `out/`. No Node server runs in production.
 - **Tailwind CSS 4.3.3** via `@tailwindcss/postcss`. Theme colors and fonts live in `src/app/globals.css`. There is no `tailwind.config.js`.
 - **Fonts:** Lexend and Oswald, kept as local files in `src/app/fonts/` (licence texts beside them). `src/app/layout.js` loads them with `next/font/local`. `README.md` has no "Add New FONT" section any more.

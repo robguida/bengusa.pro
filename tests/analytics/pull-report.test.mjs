@@ -68,6 +68,7 @@ test('fingerprint file missing and the server key matches the pin: re-made, then
   assert.deepEqual(leftovers(path.dirname(o.knownHosts)), []);
   const args = f.calls.scp[0];
   assert.ok(args.includes('StrictHostKeyChecking=yes'));
+  assert.ok(args.includes('BatchMode=yes'));
   assert.ok(args.includes(`UserKnownHostsFile=${o.knownHosts}`));
   assert.equal(args[args.length - 1], path.join(o.reportsDir, 'bengusa-2026-12-10.html'));
 });
