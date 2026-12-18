@@ -34,9 +34,9 @@ Read this before relying on the numbers:
 - The Privacy page says nothing about keeping day totals longer than 14 days. This design keeps none: the report is rebuilt from a 14-day log, so it never shows more than 14 days. A long history of totals would hold no personal data, but it is Rob's and the legal reviewer's call first.
 - The spec's "nothing in front of the server" line (docs/requirements.md, 18.f) does not match the distribution that is in front. That is an existing question for the legal reviewer, not caused by this counter.
 
-## Install (Otto, after Rob's go; SSH as ec2-user, pinned host keys as in the 11-02 deploy)
+## Install (Otto, after Rob's go; SSH as the site login, pinned host keys as in the 11-02 deploy)
 1. Check: `docker ps --format '{{.Names}}'` shows `bengusa-prod-edge-1`; `ls -l ~/bengusa-corp-site/logs/` shows `access.log`; `systemctl is-active docker`.
-2. Copy the files up: `scp run-counts.sh bengusa-counts.service bengusa-counts.timer ec2-user@<box>:~/`
+2. Copy the files up: `scp run-counts.sh bengusa-counts.service bengusa-counts.timer <site-login>@<box>:~/`
 3. Pull and pin the image (the one outbound fetch, made by the box from Docker Hub, not by the site):
    `sudo docker pull allinurl/goaccess:1.9.4` (use the newest 1.9.x tag if that one is gone), then
    `sudo docker inspect --format '{{index .RepoDigests 0}}' allinurl/goaccess:1.9.4`
@@ -50,7 +50,7 @@ Read this before relying on the numbers:
    ```
 5. Test once by hand:
    `sudo systemctl start bengusa-counts.service; sudo journalctl -u bengusa-counts.service -n 5 --no-pager`
-   Then `ls -la ~/bengusa-corp-site/counts/` must show only `totals-latest.html`, `-rw-------`, owner ec2-user.
+   Then `ls -la ~/bengusa-corp-site/counts/` must show only `totals-latest.html`, `-rw-------`, owner the site login.
    Prove no IPs: run the service once and read the journal: `sudo systemctl start bengusa-counts.service; sudo journalctl -u bengusa-counts.service -n 20 --no-pager`. It must show `ok:` and must not show `visitor address found`.
    If the script says "visitor address found", treat it as real: do not loosen the check. (Browser and OS version numbers no longer trip it, BUWEB-127.)
 6. Prove nothing is left behind: `sudo docker ps -a` shows no goaccess container.
@@ -58,7 +58,7 @@ Read this before relying on the numbers:
 8. Site unchanged: `curl -sI https://bengusa.pro/` as before. Nothing in nginx, compose or the site folder was touched.
 
 ## Rob reads the report
-`scp -i <key> ec2-user@<box>:bengusa-corp-site/counts/totals-latest.html .` then open it on his PC. It is one file and needs no internet.
+`scp -i <key> <site-login>@<box>:bengusa-corp-site/counts/totals-latest.html .` then open it on his PC. It is one file and needs no internet.
 
 ## Undo (reverses everything; touches nothing else)
 ```

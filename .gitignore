@@ -54,3 +54,12 @@ dev.cmd
 
 # visit reports and extracted data (local only, never shipped)
 /analytics/
+
+# working copies and test folders (local only)
+sandbox/
+
+# server details and keys: never commit (BUWEB-84)
+*.env
+!.env.template
+!*.env.example
+known_hosts

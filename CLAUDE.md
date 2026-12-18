@@ -22,7 +22,7 @@ The first code was built by an outside developer (Fojle Rabbi). It is being repl
 
 ## Git
 
-- **`origin` = `git@github.com:robguida/bengusa.pro.git`** — private repo at https://github.com/robguida/bengusa.pro. Moved from Bitbucket on 2026-10-04 (Rob's decision).
+- **`origin` = `git@github.com:robguida/bengusa.pro.git`** — public repo at https://github.com/robguida/bengusa.pro (public since 2026-12-18: no server details, keys or personal data go in it; the leak test `tests/env/leak.test.mjs` enforces it). Moved from Bitbucket on 2026-10-04 (Rob's decision).
 - **Branches:** `develop` (**default**), `main`, and `maintaitenance` (spelled that way). All three track `origin`. GitHub deletes a PR's branch automatically once it is merged.
 - A repo-local `core.sshCommand` makes git use the `robguida` GitHub key. Do not change it.
 - **`bitbucket` remote:** the old Bitbucket repo, kept as a record only. It has never been fetched, so nobody knows yet whether it is newer than this copy.
@@ -33,7 +33,7 @@ The first code was built by an outside developer (Fojle Rabbi). It is being repl
 
 *Layout below is the BUWEB-120 layout (the site in `src/`, `tests/` and `scripts/` beside it). Versions come from `src/package.json` and `tests/package.json`.*
 
-- **Next.js 16.4.2** (App Router), **React 19.2.8**. JavaScript, not TypeScript (`src/jsconfig.json`).
+- **Next.js 16.4.5** (App Router), **React 19.2.8**. JavaScript, not TypeScript (`src/jsconfig.json`).
 - **Static export.** `output: 'export'` in `src/next.config.mjs`. The build writes plain files to `out/`. No Node server runs in production.
 - **Tailwind CSS 4.3.3** via `@tailwindcss/postcss`. Theme colors and fonts live in `src/app/globals.css`. There is no `tailwind.config.js`.
 - **Fonts:** Lexend and Oswald, kept as local files in `src/app/fonts/` (licence texts beside them). `src/app/layout.js` loads them with `next/font/local`. `README.md` has no "Add New FONT" section any more.
