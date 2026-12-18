@@ -22,7 +22,7 @@ The first code was built by an outside developer (Fojle Rabbi). It is being repl
 
 ## Git
 
-- **`origin` = `git@github.com:robguida/bengusa.pro.git`** — private repo at https://github.com/robguida/bengusa.pro. Moved from Bitbucket on 2026-10-04 (Rob's decision).
+- **`origin` = `git@github.com:robguida/bengusa.pro.git`** — public repo at https://github.com/robguida/bengusa.pro (public since 2026-12-18: no server details, keys or personal data go in it; the leak test `tests/env/leak.test.mjs` enforces it). Moved from Bitbucket on 2026-10-04 (Rob's decision).
 - **Branches:** `develop` (**default**), `main`, and `maintaitenance` (spelled that way). All three track `origin`. GitHub deletes a PR's branch automatically once it is merged.
 - A repo-local `core.sshCommand` makes git use the `robguida` GitHub key. Do not change it.
 - **`bitbucket` remote:** the old Bitbucket repo, kept as a record only. It has never been fetched, so nobody knows yet whether it is newer than this copy.

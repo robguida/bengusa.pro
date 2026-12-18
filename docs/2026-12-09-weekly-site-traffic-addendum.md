@@ -21,7 +21,7 @@ Source: a message from the portfolio (AgentTeam) session to this project, 2026-1
 3. The weekly runner starts this project's scripts with a minimal environment and PATH. A "not found" error on the first live run means one named addition to the runner's keep-list, reported back to the portfolio session. Do not work around it.
 4. bengusa.pro only, both required before the first live run:
    - a. The pull exits 1 with a plain error line when the key is missing. Today it exits 0, which reads as success.
-   - b. The server-fingerprint (known-hosts) file is re-made only when it is missing AND the result matches the pinned fingerprint. Otherwise stop for this site. Never a blind re-make. `StrictHostKeyChecking` stays `yes`. Full ruling, points a to f: `C:\Users\robgu\Documents\Projects\AgentTeam\memory\stanley\at17_light_check_2026-12-09.md` (read-only for this project).
+   - b. The server-fingerprint (known-hosts) file is re-made only when it is missing AND the result matches the pinned fingerprint. Otherwise stop for this site. Never a blind re-make. `StrictHostKeyChecking` stays `yes`. Full ruling, points a to f: the security reviewer's note at17_light_check_2026-12-09.md (kept outside this repo).
 
 5. **No row prune** (second message from the portfolio session, 2026-12-09, after its third check round; REPORTED). Page rows and the history file keep every day. Reason given: the legal ruling of 2026-10-28, condition 4, puts no 13-month cap on totals. `history.pruned` in the manifest may be 0 or left out. Do not build or test a prune.
 

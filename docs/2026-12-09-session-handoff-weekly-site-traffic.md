@@ -19,7 +19,7 @@ Written in the portfolio session. No bengusa.pro session was open. Portfolio tic
 - Reports on disk, gitignored: `analytics\reports\bengusa-<date>.html` for 11-13, 11-14, 11-18, 11-19 and the rescue pull of **2026-12-09** (covers 11-26 to 12-09) (VERIFIED by listing).
 
 ## What this session builds
-1. **Move the server-fingerprint file into the project.** Today the pull reads it from a scratch folder (`C:\Users\robgu\Downloads\scratch\bengusa-kh\`), which can be emptied any day. Move it to `analytics\ssh\known_hosts` (inside the gitignored `analytics\` folder) and point the pull at the new place. Do not print or copy its contents anywhere else. Keep the "re-make it if missing, never block" behaviour (Rob, 11-18 above); today that re-make is a manual step, so build it into the pull or a small helper beside it, so the weekly run never stops on it. This move is part of the approved AT-17 estimate. Until it is done, the weekly bengusa.pro pull depends on that scratch file still being there.
+1. **Move the server-fingerprint file into the project.** Today the pull reads it from a scratch folder, which can be emptied any day. Move it to a known_hosts file beside the settings file outside the repo (BUWEB-84 moved it) and point the pull at the new place. Do not print or copy its contents anywhere else. Keep the "re-make it if missing, never block" behaviour (Rob, 11-18 above); today that re-make is a manual step, so build it into the pull or a small helper beside it, so the weekly run never stops on it. This move is part of the approved AT-17 estimate. Until it is done, the weekly bengusa.pro pull depends on that scratch file still being there.
    ⚠ PARTLY SUPERSEDED 2026-12-09 by docs/2026-12-09-weekly-site-traffic-addendum.md (security review): the re-make is allowed only when the result matches the pinned fingerprint
 2. **Fix the extractor's default output path.** It points at a scratch folder that no longer exists (`Downloads\scratch\bengusa-visits-2026-11-13\...`). Make the default `analytics\data\` in this project (gitignored).
 3. **New script: `scripts\analytics\build-page-rows.mjs`** (Node built-ins only, like the rest of `scripts\`). Contract below.
@@ -45,7 +45,7 @@ Written in the portfolio session. No bengusa.pro session was open. Portfolio tic
 - Writes are safe: write to a temp file, then rename; keep one `.bak` of the history file.
 - Exit codes: 0 built · 1 failed (nothing in `--out` changed, history unchanged).
 - **Totals only.** No addresses of any kind (the logs show a delivery-network address; it must never reach a file), no browser strings, no full referrer links, no server address. The weekly run refuses an upload folder with address-like text in it.
-- Output folders (`analytics\upload\`, `analytics\state\`, `analytics\ssh\`) are inside the gitignored `analytics\` folder. Never in `src\`.
+- Output folders (`analytics\upload\`, `analytics\state\`) are inside the gitignored `analytics\` folder. Never in `src\`.
 
 ## Testing step 2 (must pass before the first weekly run)
 Dry run against a small fake report (a hand-made file in the report's shape, or one made from a few fake log lines), with a small fake history and `--dry-run --out` pointing at a sandbox folder. No server contact. Check: overlap (new wins), a gap day, a null day, the 13-month prune, the rescue days included, and a failed part listed in `failedDatasets`. Then run `--rebuild-history` for real once and confirm `history.first` is 2026-11-06 or earlier (what the page shows today) and `history.last` is 2026-12-09.

@@ -5,14 +5,24 @@
 set -euo pipefail
 umask 077
 
-LOGDIR=/home/ec2-user/bengusa-corp-site/logs
-OUTDIR=/home/ec2-user/bengusa-corp-site/counts      # outside www/ (the only web root), owner-only
+# BUWEB-84: no login name or home path is written here. The site folder is found as the home folder that holds
+# bengusa-corp-site (override: SITE_HOME in the service environment); its owner is the login the report is handed to.
+SITE_HOME="${SITE_HOME:-}"
+if [ -z "$SITE_HOME" ]; then
+  while IFS= read -r h; do
+    if [ -d "$h/bengusa-corp-site" ]; then SITE_HOME="$h"; break; fi
+  done < <(getent passwd | cut -d: -f6)
+fi
+[ -n "$SITE_HOME" ] || { echo "site folder not found"; exit 2; }
+SITE_USER="$(stat -c %U "$SITE_HOME/bengusa-corp-site")"
+LOGDIR="$SITE_HOME/bengusa-corp-site/logs"
+OUTDIR="$SITE_HOME/bengusa-corp-site/counts"     # outside www/ (the only web root), owner-only
 OUTFILE="$OUTDIR/totals-latest.html"
 # Install step 3 pins this to the image digest (docker inspect --format '{{index .RepoDigests 0}}').
 IMAGE="${GOACCESS_IMAGE:-allinurl/goaccess:1.9.4}"
 
 [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 2; }
-install -d -m 0700 -o ec2-user -g ec2-user "$OUTDIR"
+install -d -m 0700 -o "$SITE_USER" -g "$SITE_USER" "$OUTDIR"
 WORK="$OUTDIR/.working.$$"
 trap 'rm -f "$WORK"' EXIT
 
@@ -50,7 +60,7 @@ if [ "$rc" -ne 0 ] || [ ! -s "$WORK" ]; then echo "goaccess failed rc=$rc (no re
 
 # Belt and braces (BUWEB-127): refuse to keep a report that holds any real visitor address.
 # The old check refused anything shaped like a dotted quad, which tripped on browser versions
-# (120.0.0.0, 13.5.8.1311). Now the check uses the addresses actually in the input logs:
+# (version numbers with four dotted parts). Now the check uses the addresses actually in the input logs:
 # column 1 of every log line. Whole-word, exact-string match, so version strings are not caught.
 # Fails closed: if no addresses can be read from the logs, the report is discarded.
 # The address list lives only in a shell variable and a pipe; nothing is written to disk.
@@ -75,7 +85,7 @@ if grep -Eq '([0-9A-Fa-f]{1,4}:){3,}[0-9A-Fa-f]{0,4}' "$WORK"; then
   echo "IPv6-shaped text found in report; report discarded"; exit 1
 fi
 
-chown ec2-user:ec2-user "$WORK"
+chown "$SITE_USER:$SITE_USER" "$WORK"
 chmod 0600 "$WORK"
 mv -f "$WORK" "$OUTFILE"
 # Only the totals file may live here.

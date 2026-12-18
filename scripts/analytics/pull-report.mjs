@@ -1,14 +1,21 @@
 // BUWEB-130: copy the box's daily visit report to this PC as analytics/reports/bengusa-YYYY-MM-DD.html.
-// Run: node scripts/analytics/pull-report.mjs   (W: must be mounted for the key). Node built-ins only.
+// Run: node scripts/analytics/pull-report.mjs   (the key drive must be mounted). Node built-ins only.
+// Check the settings without connecting: node scripts/analytics/pull-report.mjs --check-config
+// BUWEB-84: the server address, login name, key path and on-box path are NOT in this repo.
+//  They live in a settings file outside it: ~/.config/bengusa/pull-report.env
+//  (Windows: %USERPROFILE%\.config\bengusa\pull-report.env). BENGUSA_PULL_CONF names another file.
+//  Template: scripts/analytics/pull-report.env.example.
+//  The pull refuses to run if a required value is empty, if the file is inside the repo, or if git tracks it.
 // BUWEB-79 (security review of the weekly run, 2026-12-09):
 //  - A missing key is a failure: one plain line on stderr, exit 1 (it used to exit 0, which read as success).
-//  - The server-fingerprint file lives in the project: analytics/ssh/known_hosts (gitignored).
+//  - The server-fingerprint file (known_hosts) sits beside the settings file, outside the repo.
 //    It is re-made ONLY when it is missing (or empty) AND the key the server shows matches the pinned
 //    fingerprint below. No match = stop, exit 1, nothing written. A failed copy never re-makes or deletes it.
 //    StrictHostKeyChecking stays yes. A real server rebuild: check the new fingerprint through the Lightsail
 //    console, then update PINNED_FINGERPRINT here. Never update it from the network alone.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,15 +23,66 @@ const here = fileURLToPath(import.meta.url);
 const top = path.resolve(path.dirname(here), '..', '..');
 
 export const PINNED_FINGERPRINT = 'SHA256:s5RP059OhwGpgO6/X2AzErzCcSpbxVZB6iDt96H3iQk';
-const HOST = '23.23.95.201';
+export const REQUIRED_KEYS = ['HOST', 'SSH_USER', 'KEY', 'REMOTE_PATH'];
 const DEFAULTS = {
-  key: 'W:/keys/RobGuida/LightsailDefaultKey-us-east-1.pem',
-  knownHosts: path.join(top, 'analytics', 'ssh', 'known_hosts'),
   reportsDir: path.join(top, 'analytics', 'reports'),
-  remote: `ec2-user@${HOST}:bengusa-corp-site/counts/totals-latest.html`,
-  host: HOST,
   pin: PINNED_FINGERPRINT,
 };
+const SHOWN_DEFAULT = process.platform === 'win32'
+  ? '%USERPROFILE%\\.config\\bengusa\\pull-report.env'
+  : '~/.config/bengusa/pull-report.env';
+
+export function defaultConfigPath() {
+  return path.join(os.homedir(), '.config', 'bengusa', 'pull-report.env');
+}
+
+const norm = (p) => { const r = path.resolve(p); return process.platform === 'win32' ? r.toLowerCase() : r; };
+export function isInside(file, dir) {
+  const f = norm(file), d = norm(dir);
+  return f === d || f.startsWith(d.endsWith(path.sep) ? d : d + path.sep);
+}
+function isTracked(file) {
+  try {
+    const r = spawnSync('git', ['-C', top, 'ls-files', '--error-unmatch', '--', path.resolve(file)], { stdio: 'ignore' });
+    return r.status === 0;
+  } catch { return false; }
+}
+export function parseEnv(text) {
+  const out = {};
+  for (const line of String(text).split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!m) continue;
+    let v = m[2];
+    if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1);
+    out[m[1]] = v;
+  }
+  return out;
+}
+
+// Reads the settings file. Returns { options, set } for runPull, or { error } with one plain line.
+export function loadConfig(env = process.env, tracked = isTracked) {
+  const given = env.BENGUSA_PULL_CONF && env.BENGUSA_PULL_CONF.trim();
+  const file = path.resolve(given || defaultConfigPath());
+  const shown = given ? 'the file named in BENGUSA_PULL_CONF' : SHOWN_DEFAULT;
+  if (isInside(file, top)) return { error: `pull stopped: settings file is inside the repo. Keep it outside, default ${SHOWN_DEFAULT}` };
+  if (tracked(file)) return { error: 'pull stopped: settings file is tracked by git' };
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch {
+    return { error: `pull stopped: settings file not found (${shown}). Copy scripts/analytics/pull-report.env.example there and fill it in.` };
+  }
+  const c = parseEnv(text);
+  const empty = REQUIRED_KEYS.filter((k) => !c[k]);
+  if (empty.length) return { error: `pull stopped: empty value in ${shown}: ${empty.join(', ')}. See scripts/analytics/pull-report.env.example.` };
+  const options = {
+    key: c.KEY,
+    knownHosts: c.KNOWN_HOSTS || path.join(path.dirname(file), 'known_hosts'),
+    host: c.HOST,
+    remote: `${c.SSH_USER}@${c.HOST}:${c.REMOTE_PATH}`,
+  };
+  if (c.REPORTS_DIR) options.reportsDir = c.REPORTS_DIR;
+  const set = REQUIRED_KEYS.concat(['KNOWN_HOSTS', 'REPORTS_DIR']).filter((k) => c[k]);
+  return { options, set };
+}
 
 // The real outside calls. Tests pass fakes for these three; nothing else touches the network.
 const realIo = {
@@ -70,7 +128,8 @@ export function ensureKnownHosts(o, io, err) {
 // One pull. Returns the exit code; prints only plain lines (never the key or fingerprint-file text).
 export function runPull(options = {}, io = realIo, log = console.log, err = console.error) {
   const o = { ...DEFAULTS, ...options };
-  if (!fs.existsSync(o.key)) { err('pull stopped: key file not found (is W: mounted?)'); return 1; }
+  if (!o.key || !o.host || !o.remote || !o.knownHosts) { err('pull stopped: settings missing'); return 1; }
+  if (!fs.existsSync(o.key)) { err('pull stopped: key file not found (is the key drive mounted?)'); return 1; }
   const stop = ensureKnownHosts(o, io, err);
   if (stop) { err(stop); return 1; }
   fs.mkdirSync(o.reportsDir, { recursive: true });
@@ -83,4 +142,9 @@ export function runPull(options = {}, io = realIo, log = console.log, err = cons
 
 const started = process.argv[1] ? path.resolve(process.argv[1]) : '';
 const isMain = process.platform === 'win32' ? started.toLowerCase() === here.toLowerCase() : started === here;
-if (isMain) process.exit(runPull());
+if (isMain) {
+  const cfg = loadConfig();
+  if (cfg.error) { console.error(cfg.error); process.exit(1); }
+  if (process.argv.includes('--check-config')) { console.log('config ok; keys set: ' + cfg.set.join(', ')); process.exit(0); }
+  process.exit(runPull(cfg.options));
+}
