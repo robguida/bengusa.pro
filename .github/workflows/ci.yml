@@ -1,11 +1,11 @@
 # CI for bengusa.pro: lint, the test suite against the production build, and
 # dependency audits. GitHub-hosted Linux runner only (free minutes).
 #
-# It NEVER deploys. The server's SSH port is open to one home IP only, so
-# deploys run from the laptop (scripts/deploy/deploy.mjs). On a push, CI
-# uploads the tested build as a release bundle; the deploy script can fetch
-# it ("fetch-ci <run-id>"), so the Linux build that passed here is the one
-# that ships.
+# It NEVER deploys. This file only runs checks on pull requests (and pushes).
+# The site is not deployed from GitHub: the maintainer deploys from their own
+# computer with scripts/deploy. On a push, CI uploads the tested build as a
+# release bundle; the deploy script can fetch it ("fetch-ci <run-id>"), so the
+# Linux build that passed here is the one that ships.
 #
 # The local gate (scripts/release/gate.mjs) runs the same checks in the same
 # order. Change both together. The only differences, all on purpose:

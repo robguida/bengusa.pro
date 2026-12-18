@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runPull, PINNED_FINGERPRINT } from '../../scripts/analytics/pull-report.mjs';
+import os from 'node:os';
+import { runPull, PINNED_FINGERPRINT, loadConfig } from '../../scripts/analytics/pull-report.mjs';
 
 const top = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const work = path.join(top, 'sandbox', `tests-pull-report-${process.pid}`);
@@ -103,4 +104,48 @@ test('an existing fingerprint file is never re-made, even when the copy fails', 
   assert.match(r.err, /pull failed \(scp exit 255\)/);
   assert.equal(f.calls.keyscan, 0);
   assert.equal(fs.readFileSync(o.knownHosts, 'utf8'), 'existing line\n');
+});
+
+// BUWEB-84: the settings file. Made-up values only; no server is contacted.
+function confFile(text, where = os.tmpdir()) {
+  const f = path.join(where, `pull-conf-${process.pid}-${++n}.env`);
+  fs.mkdirSync(where, { recursive: true });
+  fs.writeFileSync(f, text);
+  test.after(() => fs.rmSync(f, { force: true }));
+  return f;
+}
+const GOOD = 'HOST=192.0.2.5\nSSH_USER=someone\nKEY=/k/example\nREMOTE_PATH=r/totals.html\n';
+const noTrack = () => false;
+
+test('settings file inside the repo is refused', () => {
+  const f = confFile(GOOD, work);
+  const r = loadConfig({ BENGUSA_PULL_CONF: f }, noTrack);
+  assert.match(r.error, /inside the repo/);
+  assert.match(r.error, /config[\\/]bengusa/);
+});
+
+test('settings file tracked by git is refused', () => {
+  const f = confFile(GOOD);
+  assert.match(loadConfig({ BENGUSA_PULL_CONF: f }, () => true).error, /tracked by git/);
+});
+
+test('an empty required value is refused, naming the key and not the value', () => {
+  const f = confFile(GOOD.replace('SSH_USER=someone', 'SSH_USER='));
+  const r = loadConfig({ BENGUSA_PULL_CONF: f }, noTrack);
+  assert.match(r.error, /empty value.*SSH_USER/);
+  assert.ok(!r.error.includes('192.0.2.5'));
+});
+
+test('a missing settings file points at the default path and the example', () => {
+  const r = loadConfig({ BENGUSA_PULL_CONF: path.join(os.tmpdir(), 'no-such-pull-conf.env') }, noTrack);
+  assert.match(r.error, /not found/);
+  assert.match(r.error, /pull-report\.env\.example/);
+});
+
+test('a good settings file loads; known_hosts defaults to beside it', () => {
+  const f = confFile(GOOD);
+  const r = loadConfig({ BENGUSA_PULL_CONF: f }, noTrack);
+  assert.equal(r.error, undefined);
+  assert.equal(r.options.remote, 'someone@192.0.2.5:r/totals.html');
+  assert.equal(r.options.knownHosts, path.join(path.dirname(f), 'known_hosts'));
 });
